@@ -151,7 +151,7 @@ def check_reachable() -> None:
 
 
 def fetch_item(name: str) -> dict[str, Any]:
-    raw = _get(f"{SITE}/sonolus/levels/{urllib.parse.quote(name)}/", f"level {name}")
+    raw = _get(f"{SITE}/sonolus/levels/{urllib.parse.quote(name)}", f"level {name}")
     try:
         details = json.loads(raw)
     except ValueError as e:
