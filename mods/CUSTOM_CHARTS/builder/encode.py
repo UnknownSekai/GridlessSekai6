@@ -162,25 +162,21 @@ def _save_as_unique_bundle(file) -> bytes:
 
 
 def _copy_object_reader(src, new_pathid: int):
+    """A second object like `src` under a new path id.
+
+    Copies whatever attributes this UnityPy version's ObjectReader has: newer
+    releases use __slots__ and renamed `stripped` to `is_stripped`.
+    """
     from UnityPy.files import ObjectReader
 
     obj = ObjectReader.__new__(ObjectReader)
-    for a in (
-        "type_id",
-        "class_id",
-        "serialized_type",
-        "stripped",
-        "is_destroyed",
-        "assets_file",
-        "reader",
-        "byte_start",
-        "byte_size",
-        "version",
-        "version2",
-    ):
-        setattr(obj, a, getattr(src, a))
+    names = getattr(ObjectReader, "__slots__", None) or vars(src)
+    for name in names:
+        if name not in ("__weakref__", "__dict__", "_read_until") and hasattr(src, name):
+            setattr(obj, name, getattr(src, name))
     obj.path_id = new_pathid
-    obj.data = b""
+    # the copy is read back before it gets its own image, so it needs real data
+    obj.data = src.get_raw_data()
     return obj
 
 

@@ -9,15 +9,24 @@ from typing import TYPE_CHECKING, Literal
 if TYPE_CHECKING:
     from rg_converters.core.score import Score
 
-ChartFormat = Literal["sus", "usc", "next_sekai", "chart_cyanvas"]
+ChartFormat = Literal[
+    "sus", "usc", "next_sekai", "chart_cyanvas", "mmws", "ccmmws", "unchmmws", "pjsk", "bdon"
+]
 
 LEVELDATA_EXTS = (".json.gz", ".json", ".nsld", ".gz")
-CHART_EXTS = (".sus", ".usc", *LEVELDATA_EXTS)
-CHART_TYPES_TEXT = ".sus, .usc or Next SEKAI / Chart Cyanvas LevelData (.json, .json.gz, .nsld, .gz)"
+# other formats rg-converters reads, told apart by extension (also the format id)
+RG_EXTS = (".mmws", ".ccmmws", ".unchmmws", ".pjsk", ".bdon")
+CHART_EXTS = (".sus", ".usc", *RG_EXTS, *LEVELDATA_EXTS)
+CHART_TYPES_TEXT = (
+    ".sus, .usc, MikuMikuWorld (.mmws, .ccmmws, .unchmmws), .pjsk, .bdon "
+    "or Next SEKAI / Chart Cyanvas LevelData (.json, .json.gz, .nsld, .gz)"
+)
 CHART_FILETYPES = [
-    ("Chart (SUS / USC / LevelData)", "*.sus *.usc *.json *.gz *.nsld"),
+    ("Charts", "*.sus *.usc *.mmws *.ccmmws *.unchmmws *.pjsk *.bdon *.json *.gz *.nsld"),
     ("SUS chart", "*.sus"),
     ("USC chart", "*.usc"),
+    ("MikuMikuWorld project", "*.mmws *.ccmmws *.unchmmws"),
+    ("PJSK / BDON", "*.pjsk *.bdon"),
     ("Next SEKAI / Chart Cyanvas LevelData", "*.json *.gz *.nsld"),
     ("All", "*.*"),
 ]
@@ -67,6 +76,8 @@ def chart_format(path: str) -> ChartFormat:
         return "sus"
     if ext == ".usc":
         return "usc"
+    if ext in RG_EXTS:
+        return ext[1:]
     if ext in LEVELDATA_EXTS:
         with open(path, "rb") as f:
             raw = f.read()
@@ -127,9 +138,9 @@ def load_score(path: str, strict: bool = True) -> Score:
             raise UnsupportedFeatures(path, _feature_lines(str(e)), fmt) from e
     fmt = chart_format(path)
 
-    from rg_converters.format import sus, usc
+    import rg_converters.format
 
-    return usc.load(path) if fmt == "usc" else sus.load(path)
+    return rg_converters.format.get(fmt).load(path)
 
 
 def note_count(score: Score) -> int:
@@ -173,3 +184,27 @@ def offset_ms_for(score: Score) -> int:
     """The builder offset_ms (positive: the song starts later) matching the chart's own offset
     (positive bgmOffset: the chart starts that far into the song)."""
     return -round(chart_offset_seconds(score) * 1000)
+
+
+# label -> (rg-converters format id, output extension)
+EXPORT_FORMATS = {
+    "SUS": ("sus", ".sus"),
+    "USC": ("usc", ".usc"),
+    "MikuMikuWorld (.mmws)": ("mmws", ".mmws"),
+    "MikuMikuWorld for Chart Cyanvas (.ccmmws)": ("ccmmws", ".ccmmws"),
+    "MikuMikuWorld for UntitledCharts (.unchmmws)": ("unchmmws", ".unchmmws"),
+    "Next SEKAI LevelData": ("next_sekai", ".json.gz"),
+    "Chart Cyanvas LevelData": ("chart_cyanvas", ".json.gz"),
+    "UntitledSekai LevelData": ("untitled_sekai", ".json.gz"),
+}
+
+
+def export_score(score: Score, format_id: str, dst: str) -> None:
+    """Write `score` in another format; whatever that format cannot hold is lost."""
+    import rg_converters.format
+
+    data, _ = rg_converters.format.get(format_id).dumps(score)
+    if isinstance(data, str):
+        data = data.encode("utf-8")
+    with open(dst, "wb") as f:
+        f.write(data)

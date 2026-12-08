@@ -1,2 +1,7 @@
 untitledcharts/
 ccarchive/
+ffmpeg.exe
+ffprobe.exe
+*.part
+.venv/
+__pycache__/

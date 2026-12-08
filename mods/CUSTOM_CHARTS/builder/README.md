@@ -1,36 +1,207 @@
-# How to use the custom chart builder
+# GridlessSekai6 Custom Chart Builder (Mod)
 
-Before starting, learn how to navigate with Command Prompt / Terminal / Powershell (depending on device).
+A modified version of the official [GridlessSekai6](https://github.com/UnknownSekai/GridlessSekai6) custom chart builder, with live jacket previews, a chart converter, more input formats, automatic setup and a fix for alternate vocal jackets.
 
-1. Download the entire `builder/` folder. Everything here is required (including `base/`)
-2. Install Python (python.org, recommend 3.11-3.13), and FFmpeg (ffmpeg.org)
-3. Ensure Python is in path, and FFmpeg is either in path or its `ffmpeg` and `ffprobe` executables are copied into this `builder/` folder (next to `main.py`):
-  ```bash
-  python --version
-  ffmpeg -version
-  ffprobe -version # part of ffmpeg
-  ```
-4. Install dependencies (`pip install -U -r requirements.txt`) (**if updating builder, you will need to run this again**)
-5. Run the command `python main.py` (double-clicking `main.py` file might also work)
+> [!IMPORTANT]
+> This is an unofficial fan project, provided for educational purposes. It is not affiliated with SEGA, Crypton Future Media or Colorful Palette, nor endorsed by the GridlessSekai6 authors. Only share songs, artwork and charts you have the right to share.
 
-## Charts
-Each difficulty can be a `.sus` file, a `.usc` file, or a Next SEKAI / Next RUSH or Chart Cyanvas LevelData file (`.json`, `.json.gz`, `.nsld` or `.gz`, plain or gzipped JSON; which kind is told from its content). Every chart is converted to Next SEKAI LevelData when it is compiled.
+## Contents
 
-If a LevelData chart uses features the converter does not support and unsupported parts are then skipped or replaced with the closest supported equivalent (usually skipped).
+- [What this mod changes](#what-this-mod-changes)
+- [Platform support](#platform-support)
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [The tabs](#the-tabs)
+- [Supported formats](#supported-formats)
+- [Importing and exporting](#importing-and-exporting)
+- [Troubleshooting](#troubleshooting)
+- [Project layout](#project-layout)
+- [Testing status](#testing-status)
+- [Contributing](#contributing)
+- [Credits and license](#credits-and-license)
 
-The game does not use the chart's own offset (SUS `#WAVEOFFSET`, USC `offset`, LevelData `bgmOffset`). Set the timing with `offset_ms` instead before compiling. NOTE: `offset_ms` is prefilled when downloading from UntitledCharts or the CC Archive.
+## What this mod changes
 
-## Import from UntitledCharts
-`Import from UntitledCharts...` starts a new project from a level on [untitledcharts.com](https://untitledcharts.com).
+| Change | Details |
+| --- | --- |
+| **Alt vocal jacket fix** | Compiling a chart with a custom jacket on an alternate vocal crashed with `AttributeError: ... 'stripped'` on current UnityPy releases. |
+| **Jacket preview** | Live thumbnails for the main jacket and each alternate vocal, with a warning for non-square images. |
+| **Converter tab** | Convert a single chart between formats using [rg-converters](https://pypi.org/project/rg-converters/). |
+| **More chart inputs** | `.mmws`, `.ccmmws`, `.unchmmws`, `.pjsk` and `.bdon`. |
+| **Automatic setup** | Missing Python packages are installed at launch. On Windows, Python and FFmpeg can be fetched too. |
 
-The builder downloads the chart, song, preview and cover into `untitledcharts/<level name>/`. A preview longer than 45 seconds (UntitledCharts often uses the whole song - you should cut it yourself in that case!) is cut to its first 45 seconds. Fill in the remaining required fields (Lyricist, Composer, Arranger, Vocals) before building.
+## Platform support
 
-## Import from CC Archive
-`Import from CC Archive...` does the same for a chart on the Chart Cyanvas archive, [cc.milkbun.org](https://cc.milkbun.org) (a `cc.milkbun.org/charts/...` link). Its chart is Chart Cyanvas LevelData; the files go into `ccarchive/<chart name>/`.
+| Platform | Runs the builder | Plays the compiled chart |
+| --- | --- | --- |
+| Windows | Yes | n/a |
+| Linux / macOS | Should work, with manual FFmpeg install | n/a |
+| Android | No | Yes (`.android.chart.gs6`) |
+| iOS | No | Yes (`.ios.chart.gs6`) |
 
-## Compiled and uncompiled files
-The chart builder can output a `.zip` or a `.<platform>.chart.gs6` file. Use `Build zip...` button to export `.zip` and `Compile .chart.gs6...` to output these.
+Playing custom charts requires GridlessSekai6 **0.1.0-beta** or newer.
 
-Please use `Build zip...` to save a copy of your chart project. You can `Import .zip...` at any time to import that project and edit it. You can also share this `.zip` to other people so they can directly compile or edit your project if necessary.
+## Installation
 
-Please use `Compile .chart.gs6...` to create copies of your chart that can be used in GridlessSekai6's Custom Chart mod. This can take a while. You must compile the files for use. Android `.chart.gs6` files will only work on Android, and iOS `.chart.gs6` will only work on iOS.
+Keep the whole builder folder together. The `bases/` folder is required.
+
+### Windows
+
+1. Double-click **`iniciar.bat`**.
+2. Wait for the first-run setup (internet required). It:
+   - installs Python 3.12 through `winget` if no Python 3.11 to 3.13 is found;
+   - installs the packages in `requirements.txt` with `pip`;
+   - downloads the [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) FFmpeg build into the builder folder and verifies its SHA-256 checksum, if FFmpeg is not already available.
+
+The messages printed by `iniciar.bat` are in Portuguese.
+
+### Linux and macOS
+
+1. Install Python 3.11 to 3.13 (with Tkinter) and FFmpeg (`ffmpeg` and `ffprobe`).
+2. Create a virtual environment and launch:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python main.py
+```
+
+On some Linux distributions, the jacket preview also needs the system package `python3-pil.imagetk` when using the system Python.
+
+### Manual setup
+
+```bash
+pip install -U -r requirements.txt
+python main.py
+```
+
+## Quick start
+
+1. **Files:** choose a jacket, the audio track and a preview of 45 seconds or less.
+2. **Charts:** add 1 to 6 difficulties and set a level for each.
+3. **Metadata:** fill in every field marked with `*`.
+4. Click **Build .zip…** to save your editable project.
+5. Click **Compile .chart.gs6…** to produce the Android and iOS files.
+6. Import the file for your platform from the **Custom** tab in the game.
+
+## The tabs
+
+### Files
+
+| Field | Notes |
+| --- | --- |
+| Jacket | Required. Resized to 740×740, so non-square images are stretched. |
+| Audio track | Required. |
+| Preview audio | Required, 45 seconds maximum. |
+| Music videos | Optional, up to two (`ogmv`, `2dmv`). Accepts `.mp4`, `.mov`, `.mkv`, `.webm`, `.avi`, `.usm`. |
+
+Audio accepts `.wav`, `.mp3`, `.flac`, `.ogg`, `.m4a`, `.aac` and `.opus`.
+
+### Charts
+
+Difficulties are `easy`, `normal`, `hard`, `expert`, `master` and `append`, each used once, with levels from 1 to 99. The combo count is calculated from the chart.
+
+### Metadata
+
+Required: Title, Charter, Lyricist, Composer, Arranger, Artist and Vocals.
+
+- **`offset_ms`** shifts the chart timing for all difficulties. A chart's own offset (`#WAVEOFFSET`, `offset`, `bgmOffset`) is not used by the game, so set it here.
+- **`additional_mv_offset_ms`** adds an extra offset to the music video.
+
+### Vocals
+
+Leave empty for a single-vocal song. Otherwise, name the default vocal, then give each alternate its own audio and preview. The alternate jacket is optional; without one, the preview shows the main jacket.
+
+### Identity
+
+The identifier (two version 4 UUIDs joined by `_`) names your chart. **Keep it** to update a published chart instead of creating a duplicate.
+
+### Converter
+
+Pick a chart, choose the output format and click **Convert…**. Features that the output format cannot represent are lost, so keep your original file.
+
+## Supported formats
+
+| Format | Extension | Input | Converter output |
+| --- | --- | :---: | :---: |
+| SUS | `.sus` | ✅ | ✅ |
+| USC | `.usc` | ✅ | ✅ |
+| MikuMikuWorld | `.mmws` | ✅ | ✅ |
+| MikuMikuWorld for Chart Cyanvas | `.ccmmws` | ✅ | ✅ |
+| MikuMikuWorld for UntitledCharts | `.unchmmws` | ✅ | ✅ |
+| Next SEKAI LevelData | `.json`, `.json.gz`, `.nsld`, `.gz` | ✅ | ✅ (`.json.gz`) |
+| Chart Cyanvas LevelData | `.json`, `.json.gz`, `.gz` | ✅ | ✅ (`.json.gz`) |
+| UntitledSekai LevelData | `.json.gz` | ❌ | ✅ |
+| PJSK | `.pjsk` | ✅ | ❌ |
+| BDON | `.bdon` | ✅ | ❌ |
+
+**SUS rule:** when building, a `.sus` chart must have exactly one time-signature line, `#00002: 4` (4/4 at measure 0).
+
+## Importing and exporting
+
+| Action | Result |
+| --- | --- |
+| **Build .zip…** | Editable project. Share it or reopen it later. |
+| **Import .zip…** | Restores every field from a project. |
+| **Compile .chart.gs6…** | Playable `.android.chart.gs6` and `.ios.chart.gs6` files. |
+| **Import from UntitledCharts…** | Downloads a level from [untitledcharts.com](https://untitledcharts.com). |
+| **Import from CC Archive…** | Downloads a chart from [cc.milkbun.org](https://cc.milkbun.org). |
+
+After an online import, check the preview audio and fill in the remaining required fields.
+
+## Troubleshooting
+
+| Problem | Solution |
+| --- | --- |
+| `ffmpeg was not found` | Install FFmpeg, or copy `ffmpeg` and `ffprobe` next to `main.py`. |
+| Package installation fails | Check your connection, then run `pip install -U -r requirements.txt` to see the full error. |
+| `externally-managed-environment` | Use a virtual environment (see [Linux and macOS](#linux-and-macos)). |
+| `winget` is not recognized | Install Python 3.12 from [python.org](https://www.python.org), then run `iniciar.bat` again. |
+| `Base bundles missing` | Download the complete builder folder, including `bases/`. |
+| Chart is out of sync | Adjust `offset_ms` and compile again. |
+
+## Project layout
+
+```text
+builder/
+├── bases/              Template bundles used by the compiler
+├── main.py             Tkinter interface
+├── autosetup.py        First-run installation          (new)
+├── iniciar.bat         Windows launcher                (new)
+├── jacket_preview.py   Jacket thumbnail widget         (new)
+├── charts.py           Chart loading and conversion    (modified)
+├── encode.py           Compiler for .chart.gs6         (modified)
+├── deps.py             Dependency checks
+├── untitledcharts.py   UntitledCharts importer
+├── ccarchive.py        CC Archive importer
+└── requirements.txt    Python dependencies
+```
+
+## Testing status
+
+Tested on Linux:
+
+- Android and iOS compilation with six difficulties and an alternate vocal with its own jacket, using generated test audio and a small test chart.
+- Conversion from SUS to every output format, and loading the results back (except UntitledSekai, which is export only).
+- Package installation into a clean virtual environment.
+
+Not yet tested:
+
+- Compiled files inside the game.
+- `iniciar.bat` and the real FFmpeg download on Windows.
+- `.pjsk` and `.bdon` input.
+- macOS.
+
+## Contributing
+
+1. Fork the repository and create a branch for your change.
+2. Test a full compile before opening a pull request.
+3. In bug reports, include your operating system, Python version, the full error message and the steps to reproduce it.
+
+## Credits and license
+
+- Original builder and game project: [UnknownSekai/GridlessSekai6](https://github.com/UnknownSekai/GridlessSekai6)
+- Chart conversion: [rg-converters](https://pypi.org/project/rg-converters/)
+- Mod changes and documentation made with help from Claude (Anthropic)
+
+The upstream project is licensed under the **GNU Affero General Public License v3.0**. This modified version is distributed under the same license; include the `LICENSE` file when you publish it.

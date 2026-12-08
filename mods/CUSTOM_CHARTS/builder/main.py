@@ -14,10 +14,12 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 from types import ModuleType
 from typing import TYPE_CHECKING
 
+import autosetup
 import ccarchive
 import charts
 import deps
 import untitledcharts
+from jacket_preview import JacketPreview
 
 if TYPE_CHECKING:
     from rg_converters.core.score import Score
@@ -205,6 +207,7 @@ class App(tk.Tk):
         self._build_metadata_tab(nb)
         self._build_vocals_tab(nb)
         self._build_identifier_tab(nb)
+        self._build_converter_tab(nb)
 
         bar = ttk.Frame(self)
         bar.pack(fill="x", padx=8, pady=8)
@@ -273,6 +276,9 @@ class App(tk.Tk):
         ttk.Button(tab, text="+ Add music video", command=self._add_mv_row).grid(
             row=6, column=0, sticky="w", padx=8, pady=4
         )
+        preview = ttk.LabelFrame(tab, text="Jacket preview", padding=6)
+        preview.grid(row=7, column=0, columnspan=3, sticky="w", padx=8, pady=8)
+        JacketPreview(preview, self.jacket, 220).pack()
         tab.columnconfigure(1, weight=1)
 
     def _file_picker(self, parent, row, label, var, filetypes):
@@ -613,6 +619,9 @@ class App(tk.Tk):
                     self._redraw_vocals(),
                 ),
             ).grid(row=6, column=1, sticky="w", pady=4)
+            JacketPreview(f, v.jacket, 110, fallback=self.jacket).grid(
+                row=0, column=3, rowspan=7, sticky="n", padx=(10, 2)
+            )
             f.columnconfigure(1, weight=1)
 
     def _build_identifier_tab(self, nb):
@@ -642,6 +651,64 @@ class App(tk.Tk):
             command=lambda: self.identifier.set(gen_double_uuid()),
         ).pack(side="left", padx=6)
         ttk.Button(rowf, text="Copy", command=self._copy_identifier).pack(side="left")
+
+    def _build_converter_tab(self, nb):
+        tab = ttk.Frame(nb, padding=8)
+        nb.add(tab, text="Converter")
+        self.conv_src = tk.StringVar()
+        self.conv_format = tk.StringVar(value="SUS")
+        ttk.Label(
+            tab,
+            wraplength=820,
+            justify="left",
+            text=(
+                "Convert one chart file to another format with rg-converters. "
+                f"Input: {charts.CHART_TYPES_TEXT}. Anything the output format cannot hold is lost."
+            ),
+        ).grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 8))
+        self._file_picker(tab, 1, "Chart file", self.conv_src, charts.CHART_FILETYPES)
+        ttk.Label(tab, text="Convert to").grid(row=2, column=0, sticky="w", padx=8)
+        ttk.Combobox(
+            tab,
+            textvariable=self.conv_format,
+            values=list(charts.EXPORT_FORMATS),
+            state="readonly",
+            width=46,
+        ).grid(row=2, column=1, sticky="w", padx=4)
+        ttk.Button(tab, text="Convert…", command=self._convert_chart).grid(
+            row=3, column=1, sticky="w", padx=4, pady=8
+        )
+        tab.columnconfigure(1, weight=1)
+
+    def _convert_chart(self):
+        src = self.conv_src.get().strip()
+        if not os.path.isfile(src):
+            messagebox.showerror("Convert", "Choose a chart file first.")
+            return
+        format_id, ext = charts.EXPORT_FORMATS[self.conv_format.get()]
+        stem = os.path.basename(src)
+        stem = stem[: len(stem) - len(charts.chart_ext(src))] or "chart"
+        out = filedialog.asksaveasfilename(
+            initialfile=stem + ext,
+            filetypes=[(self.conv_format.get(), "*" + ext), ("All", "*.*")],
+        )
+        if not out:
+            return
+        if os.path.abspath(out) == os.path.abspath(src):
+            messagebox.showerror("Convert", "Choose a different name from the input file.")
+            return
+        try:
+            try:
+                score = charts.load_score(src)
+            except charts.UnsupportedFeatures as e:
+                if not self._accept_unsupported("Convert", e):
+                    return
+                score = charts.load_score(src, strict=False)
+            charts.export_score(score, format_id, out)
+        except Exception as e:
+            messagebox.showerror("Convert failed", str(e))
+            return
+        self.status.set(f"Converted to {os.path.basename(out)}")
 
     def _copy_identifier(self):
         self.clipboard_clear()
@@ -1322,6 +1389,7 @@ def report_problems(found: list[str]) -> None:
 
 
 if __name__ == "__main__":
+    autosetup.run()
     found = deps.problems()
     if found:
         report_problems(found)
